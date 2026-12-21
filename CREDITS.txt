@@ -1,0 +1,25 @@
+Song Wang | Research homepage
+-----------------------------
+Cortex: FreeSurfer fsaverage5 via Nilearn. Both hemispheres, pial geometry
+and sulcal depth. Coordinates were centered and quantized for this site.
+https://github.com/nilearn/nilearn/tree/main/nilearn/datasets/data/fsaverage5
+https://nilearn.github.io/stable/modules/generated/nilearn.datasets.fetch_surf_fsaverage.html
+The Nilearn copyright and license are included in Nilearn-LICENSE.txt.
+
+The cortical waves, functional connectivity and EEG traces are separate
+simulations. The matrix shows sliding 2-second Pearson correlations for
+36 synthetic regions in six illustrative groups. The eight EEG traces
+are synthetic signals sampled at 256 Hz, with a 2-second display window.
+The research topic diagrams are illustrations. The Publications section shows original
+figures from the linked papers. Each figure viewer identifies the figure
+number, venue and year and links to the paper for its authors and context.
+All publication figures remain the property of their respective rights holders.
+The model is not intended for quantitative analysis or clinical use.
+
+DM Sans and Newsreader from Fontsource, distributed under SIL OFL 1.1.
+See the two matching LICENSE files. All fonts and visualization assets
+are loaded locally. World dots derived from Natural Earth 1:110m country data
+(public domain, naturalearthdata.com). The offline file sends no telemetry.
+When enabled, the visitor service counts visits by day and country or region.
+Guestbook messages remain private until approved by the site owner.
+
