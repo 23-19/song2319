@@ -37,15 +37,9 @@ function paint(data){
   row.onmouseleave=()=>path.classList.remove('focused');
  }
 }
-const reviewHint=el('reviewHint').textContent;
-el('sampleMap').onclick=()=>start();
 const form=el('noteForm'),note=el('noteText'),send=el('postNote'),status=el('noteStatus');
 const counter=()=>el('chars').textContent=note.value.length+' / 500';
 note.oninput=counter;
-function unavailable(){
- send.disabled=note.disabled=el('signature').disabled=true;
- el('reviewHint').textContent=api?'The guestbook is temporarily unavailable. Please check back later.':'Preview only. The live guestbook accepts notes here without an email address. I review each note before publishing it.';
-}
 async function request(path,body){
  const res=await fetch(api+'/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(path==='notes'?12000:5000)});
  if(!res.ok)throw Error(String(res.status));
@@ -80,8 +74,7 @@ function renderNotes(notes){
  el('readNotes').hidden=!notes.length;more.onclick=add;add();
 }
 async function start(){
- if(!api){unavailable();return}
- el('sampleMap').hidden=true;
+ if(!api||!el('visitors').hidden)return;
  el('visInfo').textContent='Loading visits…';
  let counted=false;
  const key='song-visits:'+api;
@@ -94,16 +87,17 @@ async function start(){
  }
  try{
   const data=await request('public');
+  if(!data.accepting)return;
   paint(data);renderNotes(data.notes);
+  el('visitors').hidden=false;
   el('visInfo').textContent='Visits are counted once per tab session. Countries and regions appear after 3 visits. Locations are approximate.';
-  if(data.accepting){
-   send.disabled=note.disabled=el('signature').disabled=false;
-   el('reviewHint').textContent=reviewHint;
-  }else unavailable();
- }catch{
-  paint(null);el('visInfo').textContent='Visit counts are temporarily unavailable.';
-  el('sampleMap').hidden=false;unavailable();
- }
+  send.disabled=false;
+  const hello=document.createElement('a');
+  hello.href='#guestbook';hello.className='link';hello.textContent='Say hello!';
+  el('greeting').replaceChildren(hello);
+  if(location.hash==='#guestbook'||location.hash==='#visitors')el(location.hash.slice(1)).scrollIntoView();
+ }catch{ /* The rest of the homepage works independently of the visitor service. */ }
 }
+window.addEventListener('online',start);
 start();
 })();

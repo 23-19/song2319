@@ -418,6 +418,7 @@ body:has(#printout){display:block!important;position:static!important;overflow:v
 }
 /* Visitors and guestbook */
 #visitors{display:grid;grid-template-columns:1.27fr 1fr;gap:32px 0}
+#visitors[hidden]{display:none}
 #visitors>div{min-width:0}
 .atlas{padding-right:clamp(26px,4vw,66px)}
 #guestbook{border-left:1px solid var(--line);padding-left:clamp(26px,4vw,66px)}
