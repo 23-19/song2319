@@ -5,11 +5,14 @@ const config=document.querySelector('meta[name="visitor-api"]').content.trim();
 const api=location.protocol==='file:'?'':config.replace(/\/$/,'');
 const clientKey=document.querySelector('meta[name="visitor-key"]')?.content;
 const fmt=n=>n.toLocaleString('en-US');
-const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
+const locale=/^zh\b/i.test(navigator.language)?'zh-CN':'en';
+const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([locale],{type:'region'}):null;
 const paths={};
-for(const [code,dots] of Object.entries(typeof visitorGrid==='undefined'?{}:visitorGrid)){
- const path=document.createElementNS('http://www.w3.org/2000/svg','path');
- let d='';
+// Match the regional totals returned by homepage_gateway.
+for(const [region,dots] of Object.entries(typeof visitorGrid==='undefined'?{}:visitorGrid)){
+ const code=['TW','HK','MO'].includes(region)?'CN':region;
+ const path=paths[code]||document.createElementNS('http://www.w3.org/2000/svg','path');
+ let d=path.getAttribute('d')||'';
  for(let i=0;i<dots.length;i+=2)d+='M'+dots[i]+' '+dots[i+1]+'h.01';
  path.setAttribute('d',d);
  el('worldDots').append(path);paths[code]=path;
@@ -23,7 +26,7 @@ function paint(data){
  list.replaceChildren();
  for(const path of Object.values(paths)){path.removeAttribute('class');path.style.opacity='';path.replaceChildren()}
  for(const {code,count} of (places||[])){
-  const name=names?.of(code)||code;
+  const name=code==='CN'?(locale==='zh-CN'?'中国':'China'):(names?.of(code)||code);
   const path=paths[code], share=count/places[0].count;
   const row=document.createElement('div');
   const track=document.createElement('span'),bar=document.createElement('i'),n=document.createElement('b');
@@ -87,15 +90,12 @@ function renderNotes(notes){
 }
 const info=el('visInfo'), retry=el('refreshVisits');
 const key='song-visits:'+api;
-let counted=false,busy=false,lastRead='';
+let counted=false,busy=false,lastRead='',lastAttempt=0;
 try{counted=sessionStorage.getItem(key)==='1'}catch{}
 function snapshot(){
- // Only anonymous aggregates are published. Never infer a location for unclassified visits.
- const {snapshotTotal,snapshotDate,snapshotPlaces}=el('visitMetrics').dataset;
- if(!lastRead){
-  paint({total:Number(snapshotTotal),places:JSON.parse(snapshotPlaces||'[]')});
- }
- info.textContent='Live counts unavailable. '+(lastRead?'Last updated '+lastRead+'.':'Snapshot from '+snapshotDate+'.')+' Regions appear after 3 visits.';
+ if(!lastRead)paint(null);
+ info.textContent='Live counts unavailable.'+(lastRead?' Last updated '+lastRead+'.':'');
+ retry.textContent='Retry connection';
  retry.hidden=false;
 }
 async function record(){
@@ -107,15 +107,15 @@ async function record(){
 }
 async function refresh(){
  if(busy)return;
- busy=true;retry.hidden=true;info.textContent='Loading visits…';
+ busy=true;lastAttempt=Date.now();retry.hidden=true;info.textContent='Loading visits…';
  updateButton();
  try{
   if(!api||navigator.onLine===false){snapshot();return}
   const visit=record().catch(()=>{});
   let data;
   try{
-   // Read even if writes fail, and don't wait indefinitely for a slow write.
-   await Promise.race([visit,new Promise(resolve=>setTimeout(resolve,2500))]);
+   // Wait for the bounded write, including cold region lookups, before reading.
+   await visit;
    data=await request('public');
   }catch{
    snapshot();
@@ -129,14 +129,19 @@ async function refresh(){
   if(Array.isArray(data.notes))renderNotes(data.notes);
   if(!Number.isSafeInteger(data.total)||!Number.isSafeInteger(data.recent)||!Array.isArray(data.places)){snapshot();return}
   paint(data);lastRead=new Date().toLocaleString('en-GB');
-  await visit;
+  const mapped=data.places.reduce((sum,p)=>sum+p.count,0);
   info.textContent=(counted?'One visit per tab session. ':'This visit could not be confirmed. ')+
-    'The map shows approximate locations with at least 3 visits.';
-  retry.hidden=counted&&!closed;
+    'The map shows '+fmt(mapped)+' of '+fmt(data.total)+' visits.'+
+    (mapped<data.total?' Other visits have no region or fall below the display threshold.':'');
+  retry.textContent=counted&&!closed?'Refresh counts':'Retry connection';
+  retry.hidden=false;
  }finally{busy=false}
 }
 retry.onclick=refresh;
 window.addEventListener('online',refresh);
 window.addEventListener('offline',()=>{updateButton();snapshot()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&Date.now()-lastAttempt>60000)refresh();
+});
 refresh();
 })();
