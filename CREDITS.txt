@@ -23,3 +23,8 @@ are loaded locally. World dots derived from Natural Earth 1:110m country data
 When enabled, the visitor service counts visits by day and country or region.
 Guestbook messages remain private until approved by the site owner.
 
+Regional estimates use DB-IP IP to Country Lite, December 2026.
+Copyright DB-IP.com, https://db-ip.com/db/download/ip-to-country-lite
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The original compressed MMDB is used unchanged by the server only.
+
