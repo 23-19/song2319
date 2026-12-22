@@ -333,7 +333,7 @@ function track(){
  let current;
  if(activePage===$('homePage')){
   current=homeLinks.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<=140).pop()||homeLinks[0];
-  if(!$('visitors').hidden&&$('visitors').getBoundingClientRect().top<=Math.max(140,innerHeight*.45))current=null;
+  if($('visitors').getBoundingClientRect().top<=Math.max(140,innerHeight*.45)||innerHeight+scrollY>=document.documentElement.scrollHeight-2)current=homeLinks.find(a=>a.hash==='#visitors');
  }else current=navLinks.find(a=>a.hash===location.hash);
  navLinks.forEach(a=>{if(a===current)a.setAttribute('aria-current',activePage===$('homePage')?'location':'page');else a.removeAttribute('aria-current')})
 }

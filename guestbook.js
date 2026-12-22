@@ -2,11 +2,11 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const config=document.querySelector('meta[name="visitor-api"]').content.trim();
-const api=location.protocol==='file:'?'':config==='self'?location.origin:/^https:\/\/[^/]+\/?$/.test(config)?new URL(config).origin:'';
+const api=location.protocol==='file:'?'':config.replace(/\/$/,'');
 const fmt=n=>n.toLocaleString('en-US');
-const names=new Intl.DisplayNames(['en'],{type:'region'});
+const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
 const paths={};
-for(const [code,dots] of Object.entries(visitorGrid)){
+for(const [code,dots] of Object.entries(typeof visitorGrid==='undefined'?{}:visitorGrid)){
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
  let d='';
  for(let i=0;i<dots.length;i+=2)d+='M'+dots[i]+' '+dots[i+1]+'h.01';
@@ -22,7 +22,7 @@ function paint(data){
  list.replaceChildren();
  for(const path of Object.values(paths)){path.removeAttribute('class');path.style.opacity='';path.replaceChildren()}
  for(const {code,count} of (places||[])){
-  const name=names.of(code)||code;
+  const name=names?.of(code)||code;
   const path=paths[code], share=count/places[0].count;
   const row=document.createElement('div');
   const track=document.createElement('span'),bar=document.createElement('i'),n=document.createElement('b');
@@ -41,17 +41,25 @@ const form=el('noteForm'),note=el('noteText'),send=el('postNote'),status=el('not
 const counter=()=>el('chars').textContent=note.value.length+' / 500';
 note.oninput=counter;
 async function request(path,body){
- const res=await fetch(api+'/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(path==='notes'?12000:5000)});
- if(!res.ok)throw Error(String(res.status));
- return await res.json();
+ if(!api)throw Error('offline');
+ const abort=new AbortController();
+ const timer=setTimeout(()=>abort.abort(),path==='notes'?15000:7000);
+ try{
+  const res=await fetch(api+'/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'omit',referrerPolicy:'strict-origin',cache:'no-store',signal:abort.signal});
+  if(!res.ok)throw Error(String(res.status));
+  return await res.json();
+ }finally{clearTimeout(timer)}
 }
+let sending=false,closed=false;
+function updateButton(){send.disabled=sending||closed||!api||navigator.onLine===false}
+updateButton();
 form.onsubmit=async e=>{
  e.preventDefault();
  if(send.disabled)return;
  const name=el('signature').value.trim(),message=note.value.trim();
  status.className='fine';
  if(!message){note.focus();status.textContent='Please write a message first.';return}
- send.disabled=true;status.textContent='Sending…';
+ sending=true;updateButton();status.textContent='Sending…';
  try{
   const result=await request('notes',{name,message,website:el('extraField').value});
   if(result.status!=='pending')throw Error('unconfirmed');
@@ -59,9 +67,10 @@ form.onsubmit=async e=>{
  }catch(err){
   status.classList.add('error');
   status.textContent=err.message==='429'?'Too many notes. Please wait a minute and try again.':'I couldn’t confirm delivery. Your text is still here. Please try again later.';
- }finally{send.disabled=false}
+ }finally{sending=false;updateButton()}
 };
 function renderNotes(notes){
+ el('noteList').replaceChildren();
  let shown=0;const more=el('moreNotes');
  const add=()=>{
   for(const entry of notes.slice(shown,shown+6)){
@@ -73,31 +82,60 @@ function renderNotes(notes){
  };
  el('readNotes').hidden=!notes.length;more.onclick=add;add();
 }
-async function start(){
- if(!api||!el('visitors').hidden)return;
- el('visInfo').textContent='Loading visits…';
- let counted=false;
- const key='song-visits:'+api;
- try{counted=sessionStorage.getItem(key)==='1'}catch{}
- if(!counted){
-  try{
-   const result=await request('visit',{});
-   if(result.ok)sessionStorage.setItem(key,'1');
-  }catch{}
+const info=el('visInfo'), retry=el('refreshVisits');
+const key='song-visits:'+api;
+let counted=false,busy=false,lastRead='';
+try{counted=sessionStorage.getItem(key)==='1'}catch{}
+function snapshot(){
+ // Aggregate from the legacy visits table. Never infer a location for unclassified visits.
+ const {snapshotTotal,snapshotDate}=el('visitMetrics').dataset;
+ if(!lastRead){
+  el('visTotal').textContent=snapshotTotal;
+  el('visRecent').textContent='—';
+  el('visPlaces').textContent='0';
  }
- try{
-  const data=await request('public');
-  if(!data.accepting)return;
-  paint(data);renderNotes(data.notes);
-  el('visitors').hidden=false;
-  el('visInfo').textContent='Visits are counted once per tab session. Countries and regions appear after 3 visits. Locations are approximate.';
-  send.disabled=false;
-  const hello=document.createElement('a');
-  hello.href='#guestbook';hello.className='link';hello.textContent='Say hello!';
-  el('greeting').replaceChildren(hello);
-  if(location.hash==='#guestbook'||location.hash==='#visitors')el(location.hash.slice(1)).scrollIntoView();
- }catch{ /* The rest of the homepage works independently of the visitor service. */ }
+ info.textContent='Live counts unavailable. '+(lastRead?'Last updated '+lastRead+'.':'Snapshot from '+snapshotDate+'. No location data was recorded.');
+ retry.hidden=false;
 }
-window.addEventListener('online',start);
-start();
+async function record(){
+ if(counted)return;
+ const result=await request('visit',{});
+ if(!result.ok)throw Error('unconfirmed');
+ counted=true;
+ try{sessionStorage.setItem(key,'1')}catch{}
+}
+async function refresh(){
+ if(busy)return;
+ busy=true;retry.hidden=true;info.textContent='Loading visits…';
+ updateButton();
+ try{
+  if(!api||navigator.onLine===false){snapshot();return}
+  const visit=record().catch(()=>{});
+  let data;
+  try{
+   // Read even if writes fail, and don't wait indefinitely for a slow write.
+   await Promise.race([visit,new Promise(resolve=>setTimeout(resolve,1200))]);
+   data=await request('public');
+  }catch{
+   snapshot();
+   if(!status.textContent)status.textContent='The guestbook may be unavailable. Check for confirmation after sending.';
+   return;
+  }
+  closed=data.accepting===false;updateButton();
+  if(!sending&&!status.classList.contains('error')&&!status.textContent.startsWith('Thank you')){
+   status.textContent=closed?'New notes are temporarily paused.':'';
+  }
+  if(Array.isArray(data.notes))renderNotes(data.notes);
+  if(!Number.isSafeInteger(data.total)||!Number.isSafeInteger(data.recent)||!Array.isArray(data.places)){snapshot();return}
+  paint(data);lastRead=new Date().toLocaleString('en-GB');
+  await visit;
+  info.textContent=(counted?'One visit per tab session. ':'This visit could not be confirmed. ')+
+    'The map shows approximate locations with at least 3 visits.';
+  retry.hidden=counted&&!closed;
+ }finally{busy=false}
+}
+retry.onclick=refresh;
+window.addEventListener('online',refresh);
+window.addEventListener('offline',()=>{updateButton();snapshot()});
+refresh();
 })();

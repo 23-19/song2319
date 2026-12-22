@@ -11,7 +11,7 @@
 <meta name="description" content="Song Wang, visiting scholar in biomedical engineering at SUSTech. EEG and MEG source imaging, neural representation learning, and neuromodulation.">
 <title>Song Wang 王淞 — Computational Neuroscience & NeuroAI</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23085f62'/%3E%3Cpath d='M3 20h7l4-9 6 19 6-22 4 12h7' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=gb2">
 </head>
 <body id="about">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -34,7 +34,7 @@
 </svg>
 <header><div class="wrap head">
 <a class="brand" href="#about"><svg viewBox="0 0 48 38" class="logo" aria-hidden="true"><g stroke="currentColor" stroke-linecap="round" stroke-width="3.2"><path d="M2 18v3m5-9v15m5-19v22m5-26v20m5-13v20m5-25v28m5-25v20m5-17v14m5-10v6m5-4v2"/></g></svg>Song Wang</a>
-<nav id="nav" aria-label="Main"><a href="#about" aria-current="location">About</a><a href="#news">News</a><a href="#research">Research</a><a href="#publications">Publications</a><a href="#experience">Experience</a></nav>
+<nav id="nav" aria-label="Main"><a href="#about" aria-current="location">About</a><a href="#news">News</a><a href="#research">Research</a><a href="#publications">Publications</a><a href="#experience">Experience</a><a href="#visitors">Guestbook</a></nav>
 <div class="utilities"><button class="iconbutton" id="theme" aria-label="Switch to dark theme" title="Switch theme"><svg><use href="#moon"/></svg></button><button class="cv" id="openCV"><svg><use href="#doc"/></svg>CV<svg class="little"><use href="#arrow"/></svg></button><button class="iconbutton" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
 </div></header>
 <main class="wrap">
@@ -56,7 +56,7 @@
 <div class="role">Visiting Scholar in Biomedical Engineering</div>
 <a class="affil" target="_blank" rel="noopener" href="https://www.sustech.edu.cn/en/">Southern University of Science and Technology<svg><use href="#arrow"/></svg></a>
 <p>I study how neural activity travels across the brain and shapes cognition. Using EEG, MEG and machine learning, I ask which patterns we share and which are unique to each of us.</p>
-<p class="invitation">Have an idea or a paper you think I’d enjoy? <span id="greeting">I’d love to hear from you.</span></p>
+<p class="invitation">Have an idea or a paper you think I’d enjoy? <a id="greeting" class="link" href="#guestbook">Say hello!</a></p>
 <div class="emailPair" role="group" aria-label="Email">
 <svg aria-hidden="true"><use href="#mail"/></svg>
 <a href="mailto:12332575@mail.sustech.edu.cn">12332575@mail.sustech.edu.cn</a>
@@ -97,17 +97,18 @@
 <div class="sectionhead"><h2>Publications</h2><a class="side link" target="_blank" rel="noopener" href="https://scholar.google.com/citations?user=bbg16rsAAAAJ&amp;hl=en">Google Scholar <svg><use href="#arrow"/></svg></a></div>
 <div class="filters" aria-label="Publication filters"><button aria-pressed="true" data-f="selected">Selected</button><button aria-pressed="false" data-f="first">First / Co-first</button><button aria-pressed="false" data-f="neuro">Neuroscience</button><button aria-pressed="false" data-f="ai">Machine learning</button><button aria-pressed="false" data-f="mat">Neuromorphic</button><button aria-pressed="false" data-f="all">All (14)</button></div>
 <div id="list" aria-live="polite"></div><button id="allpub" class="textbtn">View all 14 publications <svg><use href="#down"/></svg></button></section>
-<section class="section" id="visitors" aria-label="Visitors and guestbook" hidden>
+<section class="section" id="visitors" aria-label="Visitors and guestbook">
 <div class="atlas">
  <div class="sectionhead"><h2>Visitors</h2></div>
- <div class="metrics">
+ <div class="metrics" id="visitMetrics" data-snapshot-total="24" data-snapshot-date="22 Dec 2026">
   <div><strong id="visTotal">—</strong>Visits</div>
   <div><strong id="visRecent">—</strong>Last 30 days</div>
   <div><strong id="visPlaces">—</strong>Regions shown</div>
  </div>
  <div class="mapBox"><svg id="worldDots" aria-hidden="true" viewBox="0 0 360 148"></svg></div>
  <div id="visRank" aria-label="Visits by country or region"></div>
- <p class="fine" id="visInfo" role="status">Visit counts will appear when the site is connected.</p>
+ <p class="fine" id="visInfo" role="status">Loading visits…</p>
+ <button type="button" class="link" id="refreshVisits" hidden>Retry connection</button>
 </div>
 <div id="guestbook">
  <h2>Guestbook</h2>
@@ -119,7 +120,8 @@
   <textarea id="noteText" rows="4" required maxlength="500" placeholder="Hi Song, …" dir="auto"></textarea>
   <input id="extraField" type="text" hidden tabindex="-1" aria-hidden="true" autocomplete="off">
   <p class="fine" id="reviewHint">No email needed. Only I can see your note until I approve it for publication. Please leave out personal contact details.</p>
-  <button id="postNote" class="cv" type="submit" disabled><span>Leave a note</span> <svg><use href="#arrow"/></svg></button>
+  <button id="postNote" class="cv" type="submit" disabled>Leave a note</button>
+  <noscript>Please enable JavaScript to send a note and see visit counts.</noscript>
   <p class="fine" id="noteStatus" role="status"></p>
  </form>
 </div>
@@ -157,6 +159,6 @@
 <div id="figScroll" tabindex="0"><img id="figFull" alt=""></div>
 <div class="figBottom"><button id="figZoom" aria-pressed="false">Zoom in</button><button id="figSwitch"></button><a id="figPaper" target="_blank" rel="noopener">Open paper <svg><use href="#arrow"/></svg></a></div>
 </dialog>
-<script src="cortex.js"></script><script src="signals.js"></script><script src="brain.js"></script><script src="art.js"></script><script src="app.js"></script>
-<script src="geography.js"></script><script src="guestbook.js"></script>
+<script src="cortex.js"></script><script src="signals.js"></script><script src="brain.js"></script><script src="art.js"></script><script src="app.js?v=gb2"></script>
+<script src="geography.js"></script><script src="guestbook.js?v=gb2"></script>
 </body></html>
