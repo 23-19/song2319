@@ -3,6 +3,7 @@
 const el=id=>document.getElementById(id);
 const config=document.querySelector('meta[name="visitor-api"]').content.trim();
 const api=location.protocol==='file:'?'':config.replace(/\/$/,'');
+const clientKey=document.querySelector('meta[name="visitor-key"]')?.content;
 const fmt=n=>n.toLocaleString('en-US');
 const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
 const paths={};
@@ -16,7 +17,7 @@ for(const [code,dots] of Object.entries(typeof visitorGrid==='undefined'?{}:visi
 function paint(data){
  const {total,recent,places}=data||{};
  el('visTotal').textContent=data?fmt(total):'—';
- el('visRecent').textContent=data?fmt(recent):'—';
+ el('visRecent').textContent=Number.isSafeInteger(recent)?fmt(recent):'—';
  el('visPlaces').textContent=data?fmt(places.length):'—';
  const list=el('visRank');
  list.replaceChildren();
@@ -45,7 +46,9 @@ async function request(path,body){
  const abort=new AbortController();
  const timer=setTimeout(()=>abort.abort(),path==='notes'?15000:7000);
  try{
-  const res=await fetch(api+'/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'omit',referrerPolicy:'strict-origin',cache:'no-store',signal:abort.signal});
+  const headers=body?{'Content-Type':'application/json'}:{};
+  if(clientKey)headers.apikey=clientKey;
+  const res=await fetch(api+'/api/'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,credentials:'omit',referrerPolicy:'strict-origin',cache:'no-store',signal:abort.signal});
   if(!res.ok)throw Error(String(res.status));
   return await res.json();
  }finally{clearTimeout(timer)}
@@ -87,14 +90,12 @@ const key='song-visits:'+api;
 let counted=false,busy=false,lastRead='';
 try{counted=sessionStorage.getItem(key)==='1'}catch{}
 function snapshot(){
- // Aggregate from the legacy visits table. Never infer a location for unclassified visits.
- const {snapshotTotal,snapshotDate}=el('visitMetrics').dataset;
+ // Only anonymous aggregates are published. Never infer a location for unclassified visits.
+ const {snapshotTotal,snapshotDate,snapshotPlaces}=el('visitMetrics').dataset;
  if(!lastRead){
-  el('visTotal').textContent=snapshotTotal;
-  el('visRecent').textContent='—';
-  el('visPlaces').textContent='0';
+  paint({total:Number(snapshotTotal),places:JSON.parse(snapshotPlaces||'[]')});
  }
- info.textContent='Live counts unavailable. '+(lastRead?'Last updated '+lastRead+'.':'Snapshot from '+snapshotDate+'. No location data was recorded.');
+ info.textContent='Live counts unavailable. '+(lastRead?'Last updated '+lastRead+'.':'Snapshot from '+snapshotDate+'.')+' Regions appear after 3 visits.';
  retry.hidden=false;
 }
 async function record(){
@@ -114,7 +115,7 @@ async function refresh(){
   let data;
   try{
    // Read even if writes fail, and don't wait indefinitely for a slow write.
-   await Promise.race([visit,new Promise(resolve=>setTimeout(resolve,1200))]);
+   await Promise.race([visit,new Promise(resolve=>setTimeout(resolve,2500))]);
    data=await request('public');
   }catch{
    snapshot();
