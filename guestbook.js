@@ -5,8 +5,7 @@ const config=document.querySelector('meta[name="visitor-api"]').content.trim();
 const api=location.protocol==='file:'?'':config.replace(/\/$/,'');
 const clientKey=document.querySelector('meta[name="visitor-key"]')?.content;
 const fmt=n=>n.toLocaleString('en-US');
-const locale=/^zh\b/i.test(navigator.language)?'zh-CN':'en';
-const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([locale],{type:'region'}):null;
+const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}):null;
 const paths={};
 // Match the regional totals returned by homepage_gateway.
 for(const [region,dots] of Object.entries(typeof visitorGrid==='undefined'?{}:visitorGrid)){
@@ -26,7 +25,7 @@ function paint(data){
  list.replaceChildren();
  for(const path of Object.values(paths)){path.removeAttribute('class');path.style.opacity='';path.replaceChildren()}
  for(const {code,count} of (places||[])){
-  const name=code==='CN'?(locale==='zh-CN'?'中国':'China'):(names?.of(code)||code);
+  const name=code==='CN'?'China':(names?.of(code)||code);
   const path=paths[code], share=count/places[0].count;
   const row=document.createElement('div');
   const track=document.createElement('span'),bar=document.createElement('i'),n=document.createElement('b');
